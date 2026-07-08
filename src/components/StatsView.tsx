@@ -31,13 +31,15 @@ interface Stats {
 interface Props {
   stats: Stats;
   onReset: () => void;
+  userEmail?: string;
+  onSignOut: () => void;
 }
 
 const HEAT_LEGEND = ['#1E1712', 'rgba(201,106,43,.35)', 'rgba(201,106,43,.6)', 'rgba(217,119,6,.82)', '#D97706'];
 
 const HAS_HOVER = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-export function StatsView({ stats, onReset }: Props) {
+export function StatsView({ stats, onReset, userEmail, onSignOut }: Props) {
   const [activeCell, setActiveCell] = useState<number | null>(null);
 
   useEffect(() => {
@@ -143,7 +145,16 @@ export function StatsView({ stats, onReset }: Props) {
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3">
+          {userEmail && <span className="text-xs text-muted font-mono">{userEmail}</span>}
+          <button
+            onClick={onSignOut}
+            className="bg-transparent border border-border rounded-lg px-4 py-2.5 font-semibold text-xs text-text-soft cursor-pointer hover:bg-panel-alt"
+          >
+            Sign out
+          </button>
+        </div>
         <button
           onClick={onReset}
           className="bg-transparent border rounded-lg px-4 py-2.5 font-semibold text-xs cursor-pointer hover:bg-[#2a1108]"

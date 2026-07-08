@@ -1,4 +1,4 @@
-import { addDays, currentDay, fmt, iso, START } from './date';
+import { addDays, currentDay, fmt, iso } from './date';
 import type { Problem, Progress } from './types';
 
 export function isDoneId(progress: Progress, id: number): boolean {
@@ -64,16 +64,16 @@ export function buildMatcher(
   return { active, fn };
 }
 
-export function computeToday(data: Problem[], progress: Progress) {
+export function computeToday(data: Problem[], progress: Progress, start: Date) {
   const { byDay } = groupByDay(data);
-  const cd = currentDay();
+  const cd = currentDay(start);
   const rows = byDay[cd] || [];
   const track = rows.filter((r) => r.difficulty !== '-');
   const done = doneCount(progress, rows);
   const first = rows[0];
   return {
     dayNum: cd,
-    dateLabel: fmt(addDays(cd - 1)),
+    dateLabel: fmt(addDays(start, cd - 1)),
     phase: first?.phase || '',
     topic: first?.topic || '',
     pattern: first?.pattern || '',
@@ -97,7 +97,13 @@ export interface Section {
   problems: Problem[];
 }
 
-export function computeDaySections(data: Problem[], matcher: Matcher, progress: Progress, expanded: Record<string, boolean>): Section[] {
+export function computeDaySections(
+  data: Problem[],
+  matcher: Matcher,
+  progress: Progress,
+  expanded: Record<string, boolean>,
+  start: Date,
+): Section[] {
   const { byDay, dayOrder } = groupByDay(data);
   return dayOrder
     .map((dn): Section | null => {
@@ -114,7 +120,7 @@ export function computeDaySections(data: Problem[], matcher: Matcher, progress: 
         key,
         badge: 'DAY ' + String(dn).padStart(3, '0'),
         title: first.topic,
-        sub: fmt(addDays(dn - 1)) + '  ·  ' + first.phase,
+        sub: fmt(addDays(start, dn - 1)) + '  ·  ' + first.phase,
         total: track.length,
         done,
         pctW: pct + '%',
@@ -170,7 +176,7 @@ const SOLVED_DEF: Array<[string, string, string]> = [
 
 const HEAT_LEVELS = ['#1E1712', 'rgba(201,106,43,.35)', 'rgba(201,106,43,.6)', 'rgba(217,119,6,.82)', '#D97706'];
 
-export function computeStats(data: Problem[], progress: Progress) {
+export function computeStats(data: Problem[], progress: Progress, start: Date) {
   const track = data.filter((r) => r.difficulty !== '-');
   const overallDone = track.filter((r) => isDoneId(progress, r.id)).length;
   const overallTotal = track.length;
@@ -208,7 +214,7 @@ export function computeStats(data: Problem[], progress: Progress) {
   const maxc = Math.max(1, ...(vals.length ? vals : [1]));
   const cells = [];
   for (let i = 0; i < 180; i++) {
-    const d = addDays(i);
+    const d = addDays(start, i);
     const key = iso(d);
     const c = doneByDate[key] || 0;
     let lv = 0;
@@ -227,7 +233,7 @@ export function computeStats(data: Problem[], progress: Progress) {
     diff,
     solved,
     cells,
-    heatStart: fmt(START),
+    heatStart: fmt(start),
     streak,
   };
 }

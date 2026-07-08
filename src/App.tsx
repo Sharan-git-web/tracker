@@ -8,11 +8,12 @@ import { MobileNav } from './components/MobileNav';
 import { TodayView } from './components/TodayView';
 import { ListView } from './components/ListView';
 import { StatsView } from './components/StatsView';
+import { AuthGate } from './components/AuthGate';
 
 const data = problemsData as Problem[];
 
 function App() {
-  const { progress, setStatus, setSolved, toggleDone, reset } = useProgress();
+  const { user, loading, progress, startDate, setStatus, setSolved, toggleDone, reset, signOut } = useProgress();
   const [view, setView] = useState<ViewKey>('today');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
@@ -29,18 +30,26 @@ function App() {
   const overallTotal = track.length;
   const overallPct = overallTotal ? Math.round((overallDone / overallTotal) * 100) : 0;
 
-  const today = useMemo(() => computeToday(data, progress), [progress]);
+  const today = useMemo(() => computeToday(data, progress, startDate), [progress, startDate]);
   const matcher = useMemo(() => buildMatcher(progress, search, diff, statusFilter), [progress, search, diff, statusFilter]);
 
   const sections = useMemo(() => {
-    if (view === 'day') return computeDaySections(data, matcher, progress, expanded);
+    if (view === 'day') return computeDaySections(data, matcher, progress, expanded, startDate);
     if (view === 'topic') return computeTopicSections(data, matcher, progress, expanded);
     return [];
-  }, [view, matcher, progress, expanded]);
+  }, [view, matcher, progress, expanded, startDate]);
 
-  const stats = useMemo(() => computeStats(data, progress), [progress]);
+  const stats = useMemo(() => computeStats(data, progress, startDate), [progress, startDate]);
 
   const isList = view === 'day' || view === 'topic';
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-bg text-muted text-sm">Loading…</div>;
+  }
+
+  if (!user) {
+    return <AuthGate />;
+  }
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-bg text-text">
@@ -78,7 +87,7 @@ function App() {
               onSolved={setSolved}
             />
           )}
-          {view === 'stats' && <StatsView stats={stats} onReset={reset} />}
+          {view === 'stats' && <StatsView stats={stats} onReset={reset} userEmail={user.email ?? undefined} onSignOut={signOut} />}
         </div>
       </main>
     </div>
